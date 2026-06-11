@@ -139,6 +139,48 @@ def vectorize_examples(examples, word_to_id, label_to_id, char_to_id, max_length
     return word_ids, char_ids, features, mask, entity_mask, labels
 
 
+def load_pretrained_embeddings(embedding_path, word_to_id, embedding_dim=None):
+    embedding_path = Path(embedding_path)
+    if embedding_dim is None:
+        with embedding_path.open(encoding="utf-8") as embedding_file:
+            for line in embedding_file:
+                parts = line.strip().split()
+                if len(parts) > 2:
+                    embedding_dim = len(parts) - 1
+                    break
+    if embedding_dim is None:
+        raise ValueError("No vectors found in {}".format(embedding_path))
+
+    rng = np.random.RandomState(SEED)
+    matrix = rng.uniform(-0.05, 0.05, (len(word_to_id), embedding_dim)).astype(np.float32)
+    matrix[word_to_id["<PAD>"]] = 0.0
+
+    matched_words = 0
+    loaded_vectors = 0
+    matched_vocab = set()
+    with embedding_path.open(encoding="utf-8") as embedding_file:
+        for line in embedding_file:
+            parts = line.strip().split()
+            if len(parts) != embedding_dim + 1:
+                continue
+            loaded_vectors += 1
+            word = parts[0].lower()
+            if word not in word_to_id or word in matched_vocab:
+                continue
+            matrix[word_to_id[word]] = np.asarray(parts[1:], dtype=np.float32)
+            matched_words += 1
+            matched_vocab.add(word)
+
+    stats = {
+        "path": str(embedding_path),
+        "embedding_dim": int(embedding_dim),
+        "loaded_vectors": int(loaded_vectors),
+        "matched_words": int(matched_words),
+        "vocabulary_words": int(len(word_to_id)),
+    }
+    return matrix, stats
+
+
 def normalize_features(train_features, all_features, train_mask, all_mask):
     train_values = train_features[train_mask.astype(bool)]
     mean = train_values.mean(axis=0)
@@ -206,11 +248,20 @@ class CharacterCNN(nn.Module):
 class RelationTransformer(nn.Module):
     def __init__(self, vocab_size, char_vocab_size, feature_size, num_classes, use_cognitive_features, embedding_dim=100,
                  char_dim=25, char_filters=50, attention_dim=128, num_heads=4, hidden_units=256, dropout=0.5,
-                 use_entity_pool=True):
+                 use_entity_pool=True, pretrained_embeddings=None, freeze_embeddings=False):
         super(RelationTransformer, self).__init__()
         self.use_cognitive_features = use_cognitive_features
         self.use_entity_pool = use_entity_pool
-        self.word_embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=0)
+        if pretrained_embeddings is None:
+            self.word_embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=0)
+        else:
+            pretrained_tensor = torch.tensor(pretrained_embeddings, dtype=torch.float32)
+            embedding_dim = int(pretrained_tensor.size(1))
+            self.word_embedding = nn.Embedding.from_pretrained(
+                pretrained_tensor,
+                freeze=freeze_embeddings,
+                padding_idx=0,
+            )
         self.char_cnn = CharacterCNN(char_vocab_size=char_vocab_size, char_dim=char_dim, char_filters=char_filters)
         input_dim = embedding_dim + char_filters
         input_dim = input_dim + feature_size if use_cognitive_features else input_dim
@@ -285,7 +336,8 @@ def build_class_weights(labels, num_classes):
     return torch.tensor(weights, dtype=torch.float32)
 
 
-def run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx, dev_idx, config, use_cognitive_features):
+def run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx, dev_idx, config,
+             use_cognitive_features, pretrained_embedding_matrix=None):
     device = torch.device("cpu")
     train_features = features[train_idx]
     all_features = normalize_features(train_features, features.copy(), mask[train_idx], mask)
@@ -304,6 +356,8 @@ def run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx,
         hidden_units=config["hidden_units"],
         dropout=config["dropout"],
         use_entity_pool=config["use_entity_pool"],
+        pretrained_embeddings=pretrained_embedding_matrix,
+        freeze_embeddings=config["freeze_embeddings"],
     ).to(device)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=config["learning_rate"], weight_decay=config["weight_decay"])
@@ -366,6 +420,15 @@ def run_experiment(args):
     set_seed(SEED)
     examples = load_relation_sequences(args.data, include_no_relation=args.include_no_relation)
     word_to_id, label_to_id, char_to_id = build_vocabulary(examples)
+    pretrained_embedding_matrix = None
+    pretrained_embedding_stats = None
+    if args.pretrained_embeddings:
+        pretrained_embedding_matrix, pretrained_embedding_stats = load_pretrained_embeddings(
+            args.pretrained_embeddings,
+            word_to_id,
+        )
+        args.embedding_dim = pretrained_embedding_stats["embedding_dim"]
+
     word_ids, char_ids, features, mask, entity_mask, labels = vectorize_examples(
         examples, word_to_id, label_to_id, char_to_id, max_word_length=args.max_word_length
     )
@@ -385,6 +448,7 @@ def run_experiment(args):
         "epochs": args.epochs,
         "patience": args.patience,
         "use_entity_pool": not args.no_entity_pool,
+        "freeze_embeddings": args.freeze_embeddings,
     }
 
     results = {
@@ -393,6 +457,7 @@ def run_experiment(args):
         "n_labels": len(label_to_id),
         "labels": label_to_id,
         "n_chars": len(char_to_id),
+        "pretrained_embedding_stats": pretrained_embedding_stats,
         "config": config,
         "runs": {},
     }
@@ -400,7 +465,19 @@ def run_experiment(args):
         fold_results = []
         for fold_id, dev_idx in enumerate(folds, start=1):
             train_idx = np.setdiff1d(np.arange(len(examples)), dev_idx)
-            metrics = run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx, dev_idx, config, use_cognitive)
+            metrics = run_fold(
+                word_ids,
+                char_ids,
+                features,
+                mask,
+                entity_mask,
+                labels,
+                train_idx,
+                dev_idx,
+                config,
+                use_cognitive,
+                pretrained_embedding_matrix,
+            )
             metrics["fold"] = fold_id
             metrics["n_train"] = int(len(train_idx))
             metrics["n_dev"] = int(len(dev_idx))
@@ -441,6 +518,8 @@ def parse_args():
     parser.add_argument("--learning-rate", type=float, default=0.001)
     parser.add_argument("--weight-decay", type=float, default=0.00001)
     parser.add_argument("--no-entity-pool", action="store_true")
+    parser.add_argument("--pretrained-embeddings", default=None)
+    parser.add_argument("--freeze-embeddings", action="store_true")
     return parser.parse_args()
 
 

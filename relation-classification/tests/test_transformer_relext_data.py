@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 import sys
+import tempfile
 
 
 HERE = Path(__file__).resolve()
@@ -9,7 +10,13 @@ sys.path.insert(0, str(RELATION_DIR))
 
 import torch
 
-from transformer_relext import build_class_weights, build_vocabulary, load_relation_sequences, vectorize_examples
+from transformer_relext import (
+    build_class_weights,
+    build_vocabulary,
+    load_pretrained_embeddings,
+    load_relation_sequences,
+    vectorize_examples,
+)
 
 
 class RelationTransformerDataTest(unittest.TestCase):
@@ -44,6 +51,21 @@ class RelationTransformerDataTest(unittest.TestCase):
         self.assertEqual(weights.shape[0], 3)
         self.assertGreater(weights[1].item(), weights[0].item())
         self.assertGreater(weights[2].item(), weights[0].item())
+
+    def test_loads_pretrained_embedding_matrix_for_known_words(self):
+        word_to_id = {"<PAD>": 0, "<UNK>": 1, "known": 2, "missing": 3}
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            embedding_path = Path(tmp_dir) / "tiny_glove.txt"
+            embedding_path.write_text("known 0.1 0.2 0.3\nother 0.4 0.5 0.6\n", encoding="utf-8")
+
+            matrix, stats = load_pretrained_embeddings(embedding_path, word_to_id)
+
+        self.assertEqual(matrix.shape, (4, 3))
+        self.assertTrue((matrix[0] == 0.0).all())
+        self.assertAlmostEqual(float(matrix[word_to_id["known"], 0]), 0.1, places=6)
+        self.assertAlmostEqual(float(matrix[word_to_id["known"], 2]), 0.3, places=6)
+        self.assertEqual(stats["matched_words"], 1)
+        self.assertEqual(stats["embedding_dim"], 3)
 
 
 if __name__ == "__main__":
