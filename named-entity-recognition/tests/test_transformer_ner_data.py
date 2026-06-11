@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 import sys
+import tempfile
 
 
 HERE = Path(__file__).resolve()
@@ -9,7 +10,13 @@ sys.path.insert(0, str(NER_DIR))
 
 import torch
 
-from transformer_ner import LinearChainCRF, build_mappings, load_ner_sentences, vectorize_sentences
+from transformer_ner import (
+    LinearChainCRF,
+    build_mappings,
+    load_ner_sentences,
+    load_pretrained_embeddings,
+    vectorize_sentences,
+)
 
 
 class NERTransformerDataTest(unittest.TestCase):
@@ -42,6 +49,20 @@ class NERTransformerDataTest(unittest.TestCase):
         self.assertEqual(len(paths), 2)
         self.assertEqual(len(paths[0]), 4)
         self.assertEqual(len(paths[1]), 2)
+
+    def test_loads_pretrained_embedding_matrix_for_known_words(self):
+        word_to_id = {"<PAD>": 0, "<UNK>": 1, "london": 2, "missing": 3}
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            embedding_path = Path(tmp_dir) / "tiny_glove.txt"
+            embedding_path.write_text("london 0.1 0.2 0.3\nother 0.4 0.5 0.6\n", encoding="utf-8")
+
+            matrix, stats = load_pretrained_embeddings(embedding_path, word_to_id)
+
+        self.assertEqual(matrix.shape, (4, 3))
+        self.assertTrue((matrix[0] == 0.0).all())
+        self.assertAlmostEqual(float(matrix[word_to_id["london"], 1]), 0.2, places=6)
+        self.assertEqual(stats["matched_words"], 1)
+        self.assertEqual(stats["embedding_dim"], 3)
 
 
 if __name__ == "__main__":

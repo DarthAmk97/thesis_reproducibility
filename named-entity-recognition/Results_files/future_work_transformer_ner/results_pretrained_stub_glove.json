@@ -1,0 +1,276 @@
+{
+  "config": {
+    "attention_dim": 128,
+    "batch_size": 24,
+    "char_dim": 25,
+    "char_filters": 50,
+    "dropout": 0.5,
+    "embedding_dim": 300,
+    "epochs": 30,
+    "freeze_embeddings": false,
+    "hidden_units": 256,
+    "learning_rate": 0.001,
+    "num_heads": 4,
+    "patience": 5,
+    "use_crf": true,
+    "weight_decay": 1e-05
+  },
+  "dataset": "data/zuco.8.tsv",
+  "n_chars": 80,
+  "n_sentences": 689,
+  "n_tags": 7,
+  "pretrained_embedding_stats": {
+    "embedding_dim": 300,
+    "loaded_vectors": 3,
+    "matched_words": 3,
+    "path": "..\\relation-classification\\embeddings\\glove.6B.300d.txt",
+    "vocabulary_words": 4410
+  },
+  "runs": {
+    "word_only": {
+      "folds": [
+        {
+          "entity_f1": 0.3724696356275303,
+          "entity_precision": 0.3357664233576642,
+          "entity_recall": 0.41818181818181815,
+          "fold": 1,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 137,
+          "token_accuracy": 0.9089108910891089,
+          "true_entities": 110
+        },
+        {
+          "entity_f1": 0.43617021276595747,
+          "entity_precision": 0.35344827586206895,
+          "entity_recall": 0.5694444444444444,
+          "fold": 2,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 116,
+          "token_accuracy": 0.9275158339197748,
+          "true_entities": 72
+        },
+        {
+          "entity_f1": 0.4166666666666667,
+          "entity_precision": 0.42857142857142855,
+          "entity_recall": 0.40540540540540543,
+          "fold": 3,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 105,
+          "token_accuracy": 0.9275080906148867,
+          "true_entities": 111
+        },
+        {
+          "entity_f1": 0.3349753694581281,
+          "entity_precision": 0.34,
+          "entity_recall": 0.3300970873786408,
+          "fold": 4,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 100,
+          "token_accuracy": 0.9086057371581054,
+          "true_entities": 103
+        },
+        {
+          "entity_f1": 0.3575418994413408,
+          "entity_precision": 0.32653061224489793,
+          "entity_recall": 0.3950617283950617,
+          "fold": 5,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 98,
+          "token_accuracy": 0.9220598469032707,
+          "true_entities": 81
+        },
+        {
+          "entity_f1": 0.34285714285714286,
+          "entity_precision": 0.3025210084033613,
+          "entity_recall": 0.3956043956043956,
+          "fold": 6,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 119,
+          "token_accuracy": 0.9183253260123542,
+          "true_entities": 91
+        },
+        {
+          "entity_f1": 0.34328358208955223,
+          "entity_precision": 0.31724137931034485,
+          "entity_recall": 0.37398373983739835,
+          "fold": 7,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 145,
+          "token_accuracy": 0.9110576923076923,
+          "true_entities": 123
+        },
+        {
+          "entity_f1": 0.315018315018315,
+          "entity_precision": 0.27741935483870966,
+          "entity_recall": 0.3644067796610169,
+          "fold": 8,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 155,
+          "token_accuracy": 0.8943533697632058,
+          "true_entities": 118
+        },
+        {
+          "entity_f1": 0.32116788321167883,
+          "entity_precision": 0.3142857142857143,
+          "entity_recall": 0.3283582089552239,
+          "fold": 9,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 70,
+          "token_accuracy": 0.9369747899159664,
+          "true_entities": 67
+        },
+        {
+          "entity_f1": 0.38181818181818183,
+          "entity_precision": 0.38181818181818183,
+          "entity_recall": 0.38181818181818183,
+          "fold": 10,
+          "n_dev": 68,
+          "n_train": 621,
+          "predicted_entities": 110,
+          "token_accuracy": 0.9113300492610837,
+          "true_entities": 110
+        }
+      ],
+      "mean_entity_f1": 0.3621968888954494,
+      "mean_entity_precision": 0.33776023786923715,
+      "mean_entity_recall": 0.3962361789681587,
+      "mean_token_accuracy": 0.9166641626945449
+    },
+    "word_plus_cognitive": {
+      "folds": [
+        {
+          "entity_f1": 0.47441860465116276,
+          "entity_precision": 0.4857142857142857,
+          "entity_recall": 0.4636363636363636,
+          "fold": 1,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 105,
+          "token_accuracy": 0.9227722772277228,
+          "true_entities": 110
+        },
+        {
+          "entity_f1": 0.34177215189873417,
+          "entity_precision": 0.313953488372093,
+          "entity_recall": 0.375,
+          "fold": 2,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 86,
+          "token_accuracy": 0.9359605911330049,
+          "true_entities": 72
+        },
+        {
+          "entity_f1": 0.35023041474654376,
+          "entity_precision": 0.3584905660377358,
+          "entity_recall": 0.34234234234234234,
+          "fold": 3,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 106,
+          "token_accuracy": 0.9119741100323625,
+          "true_entities": 111
+        },
+        {
+          "entity_f1": 0.3645320197044335,
+          "entity_precision": 0.37,
+          "entity_recall": 0.3592233009708738,
+          "fold": 4,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 100,
+          "token_accuracy": 0.9106070713809206,
+          "true_entities": 103
+        },
+        {
+          "entity_f1": 0.37974683544303794,
+          "entity_precision": 0.38961038961038963,
+          "entity_recall": 0.37037037037037035,
+          "fold": 5,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 77,
+          "token_accuracy": 0.9324982602644398,
+          "true_entities": 81
+        },
+        {
+          "entity_f1": 0.463768115942029,
+          "entity_precision": 0.41379310344827586,
+          "entity_recall": 0.5274725274725275,
+          "fold": 6,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 116,
+          "token_accuracy": 0.9183253260123542,
+          "true_entities": 91
+        },
+        {
+          "entity_f1": 0.2672064777327935,
+          "entity_precision": 0.2661290322580645,
+          "entity_recall": 0.2682926829268293,
+          "fold": 7,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 124,
+          "token_accuracy": 0.8936298076923077,
+          "true_entities": 123
+        },
+        {
+          "entity_f1": 0.39080459770114945,
+          "entity_precision": 0.35664335664335667,
+          "entity_recall": 0.4322033898305085,
+          "fold": 8,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 143,
+          "token_accuracy": 0.9156041287188829,
+          "true_entities": 118
+        },
+        {
+          "entity_f1": 0.38216560509554137,
+          "entity_precision": 0.3333333333333333,
+          "entity_recall": 0.44776119402985076,
+          "fold": 9,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 90,
+          "token_accuracy": 0.9299719887955182,
+          "true_entities": 67
+        },
+        {
+          "entity_f1": 0.32,
+          "entity_precision": 0.3130434782608696,
+          "entity_recall": 0.32727272727272727,
+          "fold": 10,
+          "n_dev": 68,
+          "n_train": 621,
+          "predicted_entities": 115,
+          "token_accuracy": 0.895320197044335,
+          "true_entities": 110
+        }
+      ],
+      "mean_entity_f1": 0.37346448229154255,
+      "mean_entity_precision": 0.36007110336784043,
+      "mean_entity_recall": 0.39135748988523933,
+      "mean_token_accuracy": 0.9166663758301847
+    }
+  },
+  "tags": {
+    "B-LOC": 0,
+    "B-ORG": 1,
+    "B-PER": 2,
+    "I-LOC": 3,
+    "I-ORG": 4,
+    "I-PER": 5,
+    "O": 6
+  }
+}
