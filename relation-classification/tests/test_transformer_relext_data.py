@@ -12,6 +12,7 @@ import torch
 
 from transformer_relext import (
     build_class_weights,
+    build_relative_position_ids,
     build_vocabulary,
     load_pretrained_embeddings,
     load_relation_sequences,
@@ -35,13 +36,17 @@ class RelationTransformerDataTest(unittest.TestCase):
         data_path = RELATION_DIR.parent / "multi-task-learning" / "data" / "relations" / "zuco.relext.4eeg.5et.freq.avg.8.tsv"
         examples = load_relation_sequences(data_path, include_no_relation=False)[:5]
         word_to_id, label_to_id, char_to_id = build_vocabulary(examples)
-        word_ids, char_ids, features, mask, entity_mask, labels = vectorize_examples(examples, word_to_id, label_to_id, char_to_id)
+        word_ids, char_ids, features, mask, entity_mask, rel_pos_first, rel_pos_second, labels = vectorize_examples(examples, word_to_id, label_to_id, char_to_id)
 
         self.assertEqual(word_ids.shape[:2], char_ids.shape[:2])
         self.assertEqual(features.shape[:2], word_ids.shape[:2])
         self.assertEqual(mask.shape, word_ids.shape)
         self.assertEqual(entity_mask.shape, word_ids.shape)
+        self.assertEqual(rel_pos_first.shape, word_ids.shape)
+        self.assertEqual(rel_pos_second.shape, word_ids.shape)
         self.assertGreater(entity_mask.sum(), 0)
+        self.assertGreater(rel_pos_first.sum(), 0)
+        self.assertGreater(rel_pos_second.sum(), 0)
         self.assertGreater(char_ids.shape[2], 0)
 
     def test_builds_class_weights_for_imbalanced_training_labels(self):
@@ -66,6 +71,12 @@ class RelationTransformerDataTest(unittest.TestCase):
         self.assertAlmostEqual(float(matrix[word_to_id["known"], 2]), 0.3, places=6)
         self.assertEqual(stats["matched_words"], 1)
         self.assertEqual(stats["embedding_dim"], 3)
+
+    def test_builds_relative_position_ids_around_entity_mentions(self):
+        first, second = build_relative_position_ids([0, 1, 0, 1, 0], max_distance=2)
+
+        self.assertEqual(first, [2, 3, 4, 5, 5])
+        self.assertEqual(second, [1, 1, 2, 3, 4])
 
 
 if __name__ == "__main__":
