@@ -1,0 +1,268 @@
+{
+  "config": {
+    "attention_dim": 256,
+    "batch_size": 16,
+    "char_dim": 25,
+    "char_filters": 50,
+    "dropout": 0.3,
+    "embedding_dim": 100,
+    "epochs": 55,
+    "hidden_units": 512,
+    "learning_rate": 0.0007,
+    "num_heads": 8,
+    "patience": 8,
+    "use_crf": true,
+    "weight_decay": 1e-05
+  },
+  "dataset": "data/zuco.8.tsv",
+  "n_chars": 80,
+  "n_sentences": 689,
+  "n_tags": 7,
+  "runs": {
+    "word_only": {
+      "folds": [
+        {
+          "entity_f1": 0.39215686274509803,
+          "entity_precision": 0.425531914893617,
+          "entity_recall": 0.36363636363636365,
+          "fold": 1,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 94,
+          "token_accuracy": 0.9141914191419142,
+          "true_entities": 110
+        },
+        {
+          "entity_f1": 0.32051282051282054,
+          "entity_precision": 0.2976190476190476,
+          "entity_recall": 0.3472222222222222,
+          "fold": 2,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 84,
+          "token_accuracy": 0.9345531315974666,
+          "true_entities": 72
+        },
+        {
+          "entity_f1": 0.4210526315789474,
+          "entity_precision": 0.4489795918367347,
+          "entity_recall": 0.3963963963963964,
+          "fold": 3,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 98,
+          "token_accuracy": 0.9249190938511327,
+          "true_entities": 111
+        },
+        {
+          "entity_f1": 0.2938388625592417,
+          "entity_precision": 0.28703703703703703,
+          "entity_recall": 0.30097087378640774,
+          "fold": 4,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 108,
+          "token_accuracy": 0.9072715143428952,
+          "true_entities": 103
+        },
+        {
+          "entity_f1": 0.3615819209039548,
+          "entity_precision": 0.3333333333333333,
+          "entity_recall": 0.3950617283950617,
+          "fold": 5,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 96,
+          "token_accuracy": 0.9248434237995825,
+          "true_entities": 81
+        },
+        {
+          "entity_f1": 0.3636363636363636,
+          "entity_precision": 0.3364485981308411,
+          "entity_recall": 0.3956043956043956,
+          "fold": 6,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 107,
+          "token_accuracy": 0.9148936170212766,
+          "true_entities": 91
+        },
+        {
+          "entity_f1": 0.3070539419087137,
+          "entity_precision": 0.3135593220338983,
+          "entity_recall": 0.3008130081300813,
+          "fold": 7,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 118,
+          "token_accuracy": 0.9068509615384616,
+          "true_entities": 123
+        },
+        {
+          "entity_f1": 0.38709677419354843,
+          "entity_precision": 0.36923076923076925,
+          "entity_recall": 0.4067796610169492,
+          "fold": 8,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 130,
+          "token_accuracy": 0.9113539769277474,
+          "true_entities": 118
+        },
+        {
+          "entity_f1": 0.2677165354330709,
+          "entity_precision": 0.2833333333333333,
+          "entity_recall": 0.2537313432835821,
+          "fold": 9,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 60,
+          "token_accuracy": 0.927170868347339,
+          "true_entities": 67
+        },
+        {
+          "entity_f1": 0.2992125984251969,
+          "entity_precision": 0.2638888888888889,
+          "entity_recall": 0.34545454545454546,
+          "fold": 10,
+          "n_dev": 68,
+          "n_train": 621,
+          "predicted_entities": 144,
+          "token_accuracy": 0.895320197044335,
+          "true_entities": 110
+        }
+      ],
+      "mean_entity_f1": 0.34138593118969557,
+      "mean_entity_precision": 0.33589618363375007,
+      "mean_entity_recall": 0.35056705379260056,
+      "mean_token_accuracy": 0.916136820361215
+    },
+    "word_plus_cognitive": {
+      "folds": [
+        {
+          "entity_f1": 0.4100418410041841,
+          "entity_precision": 0.3798449612403101,
+          "entity_recall": 0.44545454545454544,
+          "fold": 1,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 129,
+          "token_accuracy": 0.9108910891089109,
+          "true_entities": 110
+        },
+        {
+          "entity_f1": 0.3333333333333333,
+          "entity_precision": 0.36666666666666664,
+          "entity_recall": 0.3055555555555556,
+          "fold": 2,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 60,
+          "token_accuracy": 0.9429978888106967,
+          "true_entities": 72
+        },
+        {
+          "entity_f1": 0.32323232323232326,
+          "entity_precision": 0.367816091954023,
+          "entity_recall": 0.2882882882882883,
+          "fold": 3,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 87,
+          "token_accuracy": 0.9067961165048544,
+          "true_entities": 111
+        },
+        {
+          "entity_f1": 0.3349753694581281,
+          "entity_precision": 0.34,
+          "entity_recall": 0.3300970873786408,
+          "fold": 4,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 100,
+          "token_accuracy": 0.9099399599733156,
+          "true_entities": 103
+        },
+        {
+          "entity_f1": 0.36363636363636365,
+          "entity_precision": 0.41935483870967744,
+          "entity_recall": 0.32098765432098764,
+          "fold": 5,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 62,
+          "token_accuracy": 0.919276270006959,
+          "true_entities": 81
+        },
+        {
+          "entity_f1": 0.35406698564593303,
+          "entity_precision": 0.3135593220338983,
+          "entity_recall": 0.4065934065934066,
+          "fold": 6,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 118,
+          "token_accuracy": 0.910089224433768,
+          "true_entities": 91
+        },
+        {
+          "entity_f1": 0.3688524590163934,
+          "entity_precision": 0.371900826446281,
+          "entity_recall": 0.36585365853658536,
+          "fold": 7,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 121,
+          "token_accuracy": 0.9074519230769231,
+          "true_entities": 123
+        },
+        {
+          "entity_f1": 0.3761467889908257,
+          "entity_precision": 0.41,
+          "entity_recall": 0.3474576271186441,
+          "fold": 8,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 100,
+          "token_accuracy": 0.9016393442622951,
+          "true_entities": 118
+        },
+        {
+          "entity_f1": 0.35398230088495575,
+          "entity_precision": 0.43478260869565216,
+          "entity_recall": 0.29850746268656714,
+          "fold": 9,
+          "n_dev": 69,
+          "n_train": 620,
+          "predicted_entities": 46,
+          "token_accuracy": 0.9376750700280112,
+          "true_entities": 67
+        },
+        {
+          "entity_f1": 0.3125,
+          "entity_precision": 0.30701754385964913,
+          "entity_recall": 0.3181818181818182,
+          "fold": 10,
+          "n_dev": 68,
+          "n_train": 621,
+          "predicted_entities": 114,
+          "token_accuracy": 0.8947044334975369,
+          "true_entities": 110
+        }
+      ],
+      "mean_entity_f1": 0.35307677652024405,
+      "mean_entity_precision": 0.3710942859606158,
+      "mean_entity_recall": 0.34269771041150393,
+      "mean_token_accuracy": 0.9141461319703271
+    }
+  },
+  "tags": {
+    "B-LOC": 0,
+    "B-ORG": 1,
+    "B-PER": 2,
+    "I-LOC": 3,
+    "I-ORG": 4,
+    "I-PER": 5,
+    "O": 6
+  }
+}
