@@ -22,6 +22,7 @@ class RelationExample:
     example_id: str
     words: list
     features: list
+    entity_mask: list
     label: str
 
 
@@ -73,7 +74,16 @@ def load_relation_sequences(data_path, include_no_relation=False):
             continue
         words = [row[3] for row in rows]
         features = [_feature_values(row) for row in rows]
-        examples.append(RelationExample(example_id="{}:{}".format(key[0], key[1]), words=words, features=features, label=label))
+        entity_mask = [0 if row[5] == "O" else 1 for row in rows]
+        examples.append(
+            RelationExample(
+                example_id="{}:{}".format(key[0], key[1]),
+                words=words,
+                features=features,
+                entity_mask=entity_mask,
+                label=label,
+            )
+        )
 
     return examples
 
@@ -113,6 +123,7 @@ def vectorize_examples(examples, word_to_id, label_to_id, char_to_id, max_length
     char_ids = np.zeros((len(examples), max_length, max_word_length), dtype=np.int64)
     features = np.zeros((len(examples), max_length, feature_size), dtype=np.float32)
     mask = np.zeros((len(examples), max_length), dtype=np.float32)
+    entity_mask = np.zeros((len(examples), max_length), dtype=np.float32)
     labels = np.zeros((len(examples),), dtype=np.int64)
 
     for row_idx, example in enumerate(examples):
@@ -122,9 +133,10 @@ def vectorize_examples(examples, word_to_id, label_to_id, char_to_id, max_length
             for char_idx, char in enumerate(word[:max_word_length]):
                 char_ids[row_idx, token_idx, char_idx] = char_to_id.get(char, char_to_id["<UNK>"])
             features[row_idx, token_idx] = np.asarray(example.features[token_idx], dtype=np.float32)
+            entity_mask[row_idx, token_idx] = float(example.entity_mask[token_idx])
             mask[row_idx, token_idx] = 1.0
 
-    return word_ids, char_ids, features, mask, labels
+    return word_ids, char_ids, features, mask, entity_mask, labels
 
 
 def normalize_features(train_features, all_features, train_mask, all_mask):
@@ -193,9 +205,11 @@ class CharacterCNN(nn.Module):
 
 class RelationTransformer(nn.Module):
     def __init__(self, vocab_size, char_vocab_size, feature_size, num_classes, use_cognitive_features, embedding_dim=100,
-                 char_dim=25, char_filters=50, attention_dim=128, num_heads=4, hidden_units=256, dropout=0.5):
+                 char_dim=25, char_filters=50, attention_dim=128, num_heads=4, hidden_units=256, dropout=0.5,
+                 use_entity_pool=True):
         super(RelationTransformer, self).__init__()
         self.use_cognitive_features = use_cognitive_features
+        self.use_entity_pool = use_entity_pool
         self.word_embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=0)
         self.char_cnn = CharacterCNN(char_vocab_size=char_vocab_size, char_dim=char_dim, char_filters=char_filters)
         input_dim = embedding_dim + char_filters
@@ -205,9 +219,10 @@ class RelationTransformer(nn.Module):
         self.feed_forward = nn.Linear(attention_dim, hidden_units)
         self.feed_forward_norm = nn.LayerNorm(hidden_units)
         self.dropout = nn.Dropout(dropout)
-        self.classifier = nn.Linear(hidden_units, num_classes)
+        pooled_dim = hidden_units * 2 if use_entity_pool else hidden_units
+        self.classifier = nn.Linear(pooled_dim, num_classes)
 
-    def forward(self, word_ids, char_ids, features, mask):
+    def forward(self, word_ids, char_ids, features, mask, entity_mask):
         word_features = self.word_embedding(word_ids)
         char_features = self.char_cnn(char_ids) * mask[:, :, None]
         word_features = torch.cat([word_features, char_features], dim=-1)
@@ -222,6 +237,12 @@ class RelationTransformer(nn.Module):
         hidden = self.feed_forward_norm(hidden)
         hidden = hidden.masked_fill(mask[:, :, None] == 0, -1e9)
         pooled = hidden.max(dim=1)[0]
+        if self.use_entity_pool:
+            safe_entity_mask = entity_mask * mask
+            entity_hidden = hidden.masked_fill(safe_entity_mask[:, :, None] == 0, -1e9)
+            entity_pooled = entity_hidden.max(dim=1)[0]
+            entity_pooled = torch.where(torch.isfinite(entity_pooled), entity_pooled, torch.zeros_like(entity_pooled))
+            pooled = torch.cat([pooled, entity_pooled], dim=1)
         pooled = self.dropout(pooled)
         return self.classifier(pooled)
 
@@ -264,7 +285,7 @@ def build_class_weights(labels, num_classes):
     return torch.tensor(weights, dtype=torch.float32)
 
 
-def run_fold(word_ids, char_ids, features, mask, labels, train_idx, dev_idx, config, use_cognitive_features):
+def run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx, dev_idx, config, use_cognitive_features):
     device = torch.device("cpu")
     train_features = features[train_idx]
     all_features = normalize_features(train_features, features.copy(), mask[train_idx], mask)
@@ -282,6 +303,7 @@ def run_fold(word_ids, char_ids, features, mask, labels, train_idx, dev_idx, con
         num_heads=config["num_heads"],
         hidden_units=config["hidden_units"],
         dropout=config["dropout"],
+        use_entity_pool=config["use_entity_pool"],
     ).to(device)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=config["learning_rate"], weight_decay=config["weight_decay"])
@@ -298,15 +320,16 @@ def run_fold(word_ids, char_ids, features, mask, labels, train_idx, dev_idx, con
             batch_chars = torch.tensor(char_ids[batch], dtype=torch.long, device=device)
             batch_features = torch.tensor(all_features[batch], dtype=torch.float32, device=device)
             batch_mask = torch.tensor(mask[batch], dtype=torch.float32, device=device)
+            batch_entity_mask = torch.tensor(entity_mask[batch], dtype=torch.float32, device=device)
             batch_labels = torch.tensor(labels[batch], dtype=torch.long, device=device)
 
             optimizer.zero_grad()
-            logits = model(batch_words, batch_chars, batch_features, batch_mask)
+            logits = model(batch_words, batch_chars, batch_features, batch_mask, batch_entity_mask)
             loss = criterion(logits, batch_labels)
             loss.backward()
             optimizer.step()
 
-        metrics = evaluate_model(model, word_ids, char_ids, all_features, mask, labels, dev_idx)
+        metrics = evaluate_model(model, word_ids, char_ids, all_features, mask, entity_mask, labels, dev_idx)
         if metrics["macro_f1"] > best_macro_f1:
             best_macro_f1 = metrics["macro_f1"]
             best_metrics = metrics
@@ -319,14 +342,15 @@ def run_fold(word_ids, char_ids, features, mask, labels, train_idx, dev_idx, con
     return best_metrics
 
 
-def evaluate_model(model, word_ids, char_ids, features, mask, labels, indices):
+def evaluate_model(model, word_ids, char_ids, features, mask, entity_mask, labels, indices):
     model.eval()
     with torch.no_grad():
         batch_words = torch.tensor(word_ids[indices], dtype=torch.long)
         batch_chars = torch.tensor(char_ids[indices], dtype=torch.long)
         batch_features = torch.tensor(features[indices], dtype=torch.float32)
         batch_mask = torch.tensor(mask[indices], dtype=torch.float32)
-        logits = model(batch_words, batch_chars, batch_features, batch_mask)
+        batch_entity_mask = torch.tensor(entity_mask[indices], dtype=torch.float32)
+        logits = model(batch_words, batch_chars, batch_features, batch_mask, batch_entity_mask)
         predictions = torch.argmax(logits, dim=1).cpu().numpy()
 
     true_labels = labels[indices]
@@ -342,7 +366,7 @@ def run_experiment(args):
     set_seed(SEED)
     examples = load_relation_sequences(args.data, include_no_relation=args.include_no_relation)
     word_to_id, label_to_id, char_to_id = build_vocabulary(examples)
-    word_ids, char_ids, features, mask, labels = vectorize_examples(
+    word_ids, char_ids, features, mask, entity_mask, labels = vectorize_examples(
         examples, word_to_id, label_to_id, char_to_id, max_word_length=args.max_word_length
     )
     folds = kfold_indices(len(examples), args.folds, SEED)
@@ -360,6 +384,7 @@ def run_experiment(args):
         "batch_size": args.batch_size,
         "epochs": args.epochs,
         "patience": args.patience,
+        "use_entity_pool": not args.no_entity_pool,
     }
 
     results = {
@@ -375,7 +400,7 @@ def run_experiment(args):
         fold_results = []
         for fold_id, dev_idx in enumerate(folds, start=1):
             train_idx = np.setdiff1d(np.arange(len(examples)), dev_idx)
-            metrics = run_fold(word_ids, char_ids, features, mask, labels, train_idx, dev_idx, config, use_cognitive)
+            metrics = run_fold(word_ids, char_ids, features, mask, entity_mask, labels, train_idx, dev_idx, config, use_cognitive)
             metrics["fold"] = fold_id
             metrics["n_train"] = int(len(train_idx))
             metrics["n_dev"] = int(len(dev_idx))
@@ -415,6 +440,7 @@ def parse_args():
     parser.add_argument("--dropout", type=float, default=0.5)
     parser.add_argument("--learning-rate", type=float, default=0.001)
     parser.add_argument("--weight-decay", type=float, default=0.00001)
+    parser.add_argument("--no-entity-pool", action="store_true")
     return parser.parse_args()
 
 
