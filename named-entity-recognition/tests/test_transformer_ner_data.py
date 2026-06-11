@@ -15,6 +15,7 @@ from transformer_ner import (
     build_mappings,
     load_ner_sentences,
     load_pretrained_embeddings,
+    select_feature_group,
     vectorize_sentences,
 )
 
@@ -63,6 +64,19 @@ class NERTransformerDataTest(unittest.TestCase):
         self.assertAlmostEqual(float(matrix[word_to_id["london"], 1]), 0.2, places=6)
         self.assertEqual(stats["matched_words"], 1)
         self.assertEqual(stats["embedding_dim"], 3)
+
+    def test_selects_ner_feature_groups_by_readme_order(self):
+        features = torch.arange(2 * 3 * 25, dtype=torch.float32).view(2, 3, 25).numpy()
+
+        et = select_feature_group(features, "et")
+        eeg = select_feature_group(features, "eeg")
+        both = select_feature_group(features, "all")
+
+        self.assertEqual(et.shape[-1], 17)
+        self.assertEqual(eeg.shape[-1], 8)
+        self.assertEqual(both.shape[-1], 25)
+        self.assertTrue((et == features[:, :, :17]).all())
+        self.assertTrue((eeg == features[:, :, 17:25]).all())
 
 
 if __name__ == "__main__":

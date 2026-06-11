@@ -162,6 +162,16 @@ def load_pretrained_embeddings(embedding_path, word_to_id, embedding_dim=None):
     return matrix, stats
 
 
+def select_feature_group(features, feature_group):
+    if feature_group == "all":
+        return features
+    if feature_group == "et":
+        return features[:, :, :17]
+    if feature_group == "eeg":
+        return features[:, :, 17:25]
+    raise ValueError("Unknown feature_group: {}".format(feature_group))
+
+
 def normalize_features(train_features, all_features, train_mask, all_mask):
     train_values = train_features[train_mask.astype(bool)]
     mean = train_values.mean(axis=0)
@@ -538,6 +548,7 @@ def run_experiment(args):
     word_ids, char_ids, features, mask, labels = vectorize_sentences(
         sentences, word_to_id, tag_to_id, char_to_id, max_word_length=args.max_word_length
     )
+    features = select_feature_group(features, args.feature_group)
     folds = kfold_indices(len(sentences), args.folds, SEED)
 
     config = {
@@ -555,6 +566,7 @@ def run_experiment(args):
         "patience": args.patience,
         "use_crf": not args.no_crf,
         "freeze_embeddings": args.freeze_embeddings,
+        "feature_group": args.feature_group,
     }
 
     results = {
@@ -627,6 +639,7 @@ def parse_args():
     parser.add_argument("--no-crf", action="store_true")
     parser.add_argument("--pretrained-embeddings", default=None)
     parser.add_argument("--freeze-embeddings", action="store_true")
+    parser.add_argument("--feature-group", choices=["all", "et", "eeg"], default="all")
     return parser.parse_args()
 
 
