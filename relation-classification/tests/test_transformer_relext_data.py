@@ -16,6 +16,7 @@ from transformer_relext import (
     build_vocabulary,
     load_pretrained_embeddings,
     load_relation_sequences,
+    select_feature_group,
     vectorize_examples,
 )
 
@@ -77,6 +78,23 @@ class RelationTransformerDataTest(unittest.TestCase):
 
         self.assertEqual(first, [2, 3, 4, 5, 5])
         self.assertEqual(second, [1, 1, 2, 3, 4])
+
+    def test_selects_relation_feature_groups_without_frequency_leakage(self):
+        features = torch.arange(2 * 3 * 10, dtype=torch.float32).view(2, 3, 10).numpy()
+
+        eeg = select_feature_group(features, "eeg")
+        et = select_feature_group(features, "et")
+        eeg_et = select_feature_group(features, "eeg_et")
+        freq = select_feature_group(features, "freq")
+
+        self.assertEqual(eeg.shape[-1], 4)
+        self.assertEqual(et.shape[-1], 5)
+        self.assertEqual(eeg_et.shape[-1], 9)
+        self.assertEqual(freq.shape[-1], 1)
+        self.assertTrue((eeg == features[:, :, :4]).all())
+        self.assertTrue((et == features[:, :, 4:9]).all())
+        self.assertTrue((eeg_et == features[:, :, :9]).all())
+        self.assertTrue((freq == features[:, :, 9:10]).all())
 
 
 if __name__ == "__main__":

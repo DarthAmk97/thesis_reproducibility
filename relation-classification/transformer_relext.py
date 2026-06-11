@@ -208,6 +208,20 @@ def load_pretrained_embeddings(embedding_path, word_to_id, embedding_dim=None):
     return matrix, stats
 
 
+def select_feature_group(features, feature_group):
+    if feature_group == "all":
+        return features
+    if feature_group == "eeg":
+        return features[:, :, :4]
+    if feature_group == "et":
+        return features[:, :, 4:9]
+    if feature_group == "eeg_et":
+        return features[:, :, :9]
+    if feature_group == "freq":
+        return features[:, :, 9:10]
+    raise ValueError("Unknown feature_group: {}".format(feature_group))
+
+
 def normalize_features(train_features, all_features, train_mask, all_mask):
     train_values = train_features[train_mask.astype(bool)]
     mean = train_values.mean(axis=0)
@@ -498,6 +512,7 @@ def run_experiment(args):
         max_word_length=args.max_word_length,
         max_relative_distance=args.max_relative_distance,
     )
+    features = select_feature_group(features, args.feature_group)
     folds = kfold_indices(len(examples), args.folds, SEED)
 
     config = {
@@ -519,6 +534,7 @@ def run_experiment(args):
         "relative_position_dim": args.relative_position_dim,
         "relative_position_vocab_size": (2 * args.max_relative_distance) + 2,
         "max_relative_distance": args.max_relative_distance,
+        "feature_group": args.feature_group,
     }
 
     results = {
@@ -595,6 +611,7 @@ def parse_args():
     parser.add_argument("--no-relative-positions", action="store_true")
     parser.add_argument("--relative-position-dim", type=int, default=20)
     parser.add_argument("--max-relative-distance", type=int, default=60)
+    parser.add_argument("--feature-group", choices=["all", "eeg_et", "eeg", "et", "freq"], default="all")
     return parser.parse_args()
 
 
